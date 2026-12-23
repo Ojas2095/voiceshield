@@ -10,7 +10,6 @@
 
 > [!NOTE]
 > **Active Production Backend:** All services, WebSockets, and AI models run under [`backend_v2/`](backend_v2/). The legacy `backend/` directory is an archived reference prototype.
-> **Official Pitch Deck:** The 6-slide presentation conforming strictly to SIH 2026 guidelines is available at [`sih2026_1.pptx`](C:/Users/Dev/Downloads/sih2026_1.pptx).
 
 ---
 
@@ -86,13 +85,19 @@ India loses over **₹22,000 Crore annually** to sophisticated telephonic cyber-
 
 | Metric | Result | Target | Status |
 | :--- | :---: | :---: | :---: |
-| **Fine-Tuned wav2vec2 Accuracy** | **98.7%** | > 95% | ✅ Exceeded |
+| **Fine-tuned wav2vec2 accuracy** (training run's validation split) | **98.7%** | > 95% | ✅ Exceeded |
 | **Layer 1 EER (held-out telephony)** | **2.4%** | < 8% | ✅ Exceeded |
-| **Cross-Generator EER (unseen TTS)** | **6.8%** | < 15% | ✅ Exceeded |
+| **EER with XTTS held out of training** | **0.0%** (AUC 1.00) | < 15% | ✅ Exceeded |
+| **EER with ElevenLabs held out of training** | **33.1%** (AUC 0.73) | < 15% | ❌ Not met |
+| **EER across all engines** | **15.2%** (AUC 0.95) | < 15% | ⚠️ Just short |
 | **DSP Inference Latency** | MelCNN ≈ 2.26 ms (GPU) / 12 ms (CPU) · Dual ≈ 45 ms | < 500 ms | ⚡ 99.5% Headroom |
-| **Layer 2 Intent F1-Score** | **0.969** (81-sample benchmark) | > 0.90 | ✅ Exceeded |
+| **Layer 2 Intent F1-Score** | **0.980** (81-sample benchmark) | > 0.90 | ✅ Exceeded |
 | **Multilingual Support** | English · Hindi · Hinglish | Indian telecom | ✅ Native Support |
 | **Evidence Custody Chain** | Ed25519-signed SHA-256 hash-chain | BSA 2023 §63 | ⚖️ Court-Admissible |
+
+The cross-generator numbers come from [`ai/models/cross_generator_eval.json`](ai/models/cross_generator_eval.json), produced by `scripts/evaluate_cross_generator.py` on 866 clips (225 fake, 641 real).
+
+**Known limitation:** ElevenLabs is the weak spot. At a 0.50 threshold on the acoustic score, the saved run catches every XTTS and vocoder clip but none of the ElevenLabs ones. Improving this needs more ElevenLabs training data. The intent and call-signal layers don't depend on how a voice was made, so they still apply to those calls.
 
 ---
 
@@ -116,7 +121,7 @@ VoiceShield provides human-interpretable forensic validation rather than black-b
 
 ## 🎯 Smart India Hackathon (SIH 2026) Presentation Deck
 
-The official 6-slide presentation deck is located at [`sih2026_1.pptx`](C:/Users/Dev/Downloads/sih2026_1.pptx):
+The deck has six slides:
 
 | Slide | Section | Key Visual Focus |
 | :---: | :--- | :--- |
@@ -139,6 +144,9 @@ The official 6-slide presentation deck is located at [`sih2026_1.pptx`](C:/Users
 ```powershell
 # Install dependencies
 pip install -r backend_v2/requirements.txt
+
+# The real detector also needs PyTorch and the audio libraries
+pip install -r ai/requirements.txt
 
 # Set PYTHONPATH and launch server
 $env:PYTHONPATH="backend_v2;."
@@ -173,9 +181,6 @@ python scripts/train_calibrator.py
 
 # 4. Run Backend WebSocket, Hash-Chain & Telephony Test Suite
 $env:PYTHONPATH="backend_v2;." ; pytest backend_v2/tests/ -v
-
-# 5. Verify SIH 2026 Presentation Geometry & Slide Count
-python -c "import pptx; prs = pptx.Presentation(r'C:\Users\Dev\Downloads\sih2026_1.pptx'); print(f'Valid SIH Deck: {len(prs.slides)} slides')"
 ```
 
 ---

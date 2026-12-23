@@ -88,7 +88,8 @@ class TestHealth:
         assert resp.status_code == 200
         data = resp.json()
         assert data["status"] == "ok"
-        assert data["classifier"] == "DummyClassifier"
+        # The real classifier loads when its weights are in the repo, the dummy one otherwise
+        assert data["classifier"] in ("VoiceShieldClassifier", "DummyClassifier")
 
 
 class TestCallLifecycle:
